@@ -44,6 +44,7 @@ import { getDeploymentUpgrade, unitMayTakeDeploymentUpgrade, deploymentUpgradeCo
 import { nm, eqText } from '../utils/localName';
 import { AbilityTokens, WeaponTypeTip, RuleText, UnitTypeTip, KeywordTip } from './AbilityTokens';
 import { knowsEveryPower } from '../engine/knownPowers';
+import { championHasArmoryAccess, hasArmoryAccess } from '../data/armoryAccess';
 
 // NOTE: marks shown per unit come from the unit's mark option_group choices[], not this array.
 // This array is kept only for the Black Crusade champion display which needs all 4 god marks.
@@ -300,13 +301,13 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
   // must not also appear. Detect: any variant_link group when champion_has_armory is true,
   // OR a variant_link whose header explicitly mentions "armory".
   const armoryGatedByVariant = u.option_groups.some(g =>
-    g.variant_link && (/armory/i.test(g.header) || u.champion_has_armory)
+    g.variant_link && (/armory/i.test(g.header) || championHasArmoryAccess(u))
   );
   // A built-in champion/leader model (e.g. Plague Champion: min===1, max===1 in models[1]) with
   // its own Armory access gets a dedicated profile+Armory block (see squad-size section below)
   // instead of the generic bottom Armory button.
   const builtInChampion = u.models.length > 1 && u.models[1].min === 1 && u.models[1].max === 1 ? u.models[1] : null;
-  const championArmoryInOwnBlock = !!builtInChampion && u.champion_has_armory && !armoryGatedByVariant;
+  const championArmoryInOwnBlock = !!builtInChampion && championHasArmoryAccess(u) && !armoryGatedByVariant;
   // NOTE: a bare `variantActive` fallback (any promoted variant model gets Armory access,
   // regardless of has_armory_access/champion_has_armory) used to live here. Audited 2026-06-21
   // against every faction's variant_models units: zero genuinely need it — Eldar Exarchs/Klaivex
@@ -335,14 +336,14 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
   const hasSupportSystemGroup = (u.option_groups ?? []).some(g => isSupportSystemGroup(g));
   // Armory access that belongs to a model TYPE of a mixed unit (the Sslyth of a Court of the Archon): the button shows
   // while at least one model of that type is in the unit.
-  const hasArmoryTypeHolder = !u.has_armory_access && armoryTypeHolders(u, item.modelSizes) > 0;
-  const showArmory = (u.has_armory_access || hasArmoryTypeHolder || hasSupportSystemGroup || (u.champion_has_armory && !armoryGatedByVariant && !championArmoryInOwnBlock))
+  const hasArmoryTypeHolder = !hasArmoryAccess(u) && armoryTypeHolders(u, item.modelSizes) > 0;
+  const showArmory = (hasArmoryAccess(u) || hasArmoryTypeHolder || hasSupportSystemGroup || (hasArmoryAccess(u) && !armoryGatedByVariant && !championArmoryInOwnBlock))
     && (!u.is_vehicle || u.is_character || vehicleHasGeneralItems);
   // When Armory access is gated to a single champion/promoted-variant model (not the whole unit),
   // the live profile's equipment stat-mods (T/Sv/etc. from `item.armory`) must only land on THAT
   // model's row — applying them to every row would bleed e.g. a Nob's Mega armor onto the base
   // squad's stats too (GH#6 bug report).
-  const equipModsScopedToChampion = !u.has_armory_access && (championArmoryInOwnBlock || armoryGatedByVariant);
+  const equipModsScopedToChampion = !hasArmoryAccess(u) && (championArmoryInOwnBlock || armoryGatedByVariant);
 
   // Legacy of the Alien Hunters: "Each model can receive the 'Special ammunition' equipment,
   // regardless of whether it has access to the armory." — universal toggle bypassing showArmory.
@@ -977,7 +978,7 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
                   // The model row actually entitled to the Armory's stat-mod effects (see
                   // equipModsScopedToChampion above) — every row when access is unit-wide,
                   // otherwise only the promoted variant / built-in champion row.
-                  const isEquipTarget = !isAttendantModel(u, m) && (u.armory_model_types?.length && !u.has_armory_access
+                  const isEquipTarget = !isAttendantModel(u, m) && (u.armory_model_types?.length && !hasArmoryAccess(u)
                     ? u.armory_model_types.includes(m.name)
                     : (!equipModsScopedToChampion || isVar || m === builtInChampion));
                   // Row count: variant-split count (modelCounts) takes priority, then per-group
@@ -1549,7 +1550,7 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
                     {uniqueTakenElsewhere && (
                       <span className="font-cinzel text-[9px] uppercase tracking-widest px-1.5 py-0.5 border border-zinc-700 bg-zinc-900/60 text-zinc-500 shrink-0">{t('uniqueTakenBadge')}</span>
                     )}
-                    {(u.champion_has_armory || /armory|champion|sergeant|leader/i.test(g.header)) && (
+                    {(championHasArmoryAccess(u) || /armory|champion|sergeant|leader/i.test(g.header)) && (
                       <span className="font-cinzel text-[9px] uppercase tracking-widest px-1.5 py-0.5 border border-amber-700/60 bg-amber-900/20 text-amber-400 shrink-0">{t('championBadge')}</span>
                     )}
                     {g.inline_pts != null && !headerHasPts(g.inline_pts) && (
@@ -1563,7 +1564,7 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
                       <ModelProfileRow m={variantModel} statKeys={STAT_KEYS_INF}
                         resolve={sideStat(isFavored && !!variant && variantModel === variant, !equipModsScopedToChampion || (!!variant && variantModel === variant))} />
                       {/* A unit with unit-wide Armory access (Necron Lord, Lootas) already has the global button; repeating it here behind the promotion read as if the Overlord title unlocked the Armory. */}
-                      {(u.champion_has_armory || /armory/i.test(g.header)) && (
+                      {(championHasArmoryAccess(u) || /armory/i.test(g.header)) && (
                         <div className="text-[11px] text-zinc-400 flex items-center gap-2 flex-wrap">
                           <span>{t('theWord')} {nm(variantModel.name)} {t('armoryAccessSuffix')}</span>
                           {active ? (
