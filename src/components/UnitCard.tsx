@@ -408,7 +408,7 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
 
   const armoryItemData = item.armory.map(a => findArmoryItemData(effectiveArmData, a));
   const vetItemsCount = armoryItemData.filter(d => d?.category === 'veteran').length;
-  const vehItemsCount = armoryItemData.filter(d => d?.category === 'veteran').length;
+  const vehItemsCount = armoryItemData.filter(d => d?.category === 'vehicle').length;
   const armoryCount = armoryItemData.filter(d => !['veteran','vehicle'].includes(d?.category??'')).length;
 
   const isMainFaction = item.unitName in data.units;

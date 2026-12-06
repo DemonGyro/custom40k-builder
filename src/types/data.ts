@@ -489,6 +489,8 @@ export interface Unit {
    */
   requires_engagement?: Array<'skirmish' | 'pitched' | 'epic'> | 'skirmish' | 'pitched' | 'epic' | null;
   armory?: ArmoryAccess[];
+  has_armory_access: boolean;
+  champion_has_armory: boolean;
 }
 
 export interface WeaponProfile {
