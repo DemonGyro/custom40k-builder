@@ -31,6 +31,7 @@ import { freeVeteranCap, veteranAbilityItems } from '../engine/freeVeterans';
 import { hhMarkFor } from '../engine/codex_horus_heresy/archetypes';
 import { MarkBadge } from './MarkBadge';
 import { ArmoryModal } from './ArmoryModal';
+import { ArmoryModal as ArmoryModalRemix } from './ArmoryModal-remix';
 import { TraitsModal } from './TraitsModal';
 import { PsychicModal } from './PsychicModal';
 import { hasMarkStatMods } from '../lib/markMods';
@@ -45,7 +46,7 @@ import { nm, eqText } from '../utils/localName';
 import { AbilityTokens, WeaponTypeTip, RuleText, UnitTypeTip, KeywordTip } from './AbilityTokens';
 import { knowsEveryPower } from '../engine/knownPowers';
 import { championHasArmoryAccess, squadLeaderHasArmoryAccess, variantHasArmoryAccess, unitHasArmoryAccess } from '../data/armoryAccess';
-import { ArmoryButton, VehicleEquipmentButton, VeteranButton } from './ActionButton';
+import { ArmoryButton, ArmoryButtonRemix, VehicleEquipmentButton, VeteranButton } from './ActionButton';
 
 // NOTE: marks shown per unit come from the unit's mark option_group choices[], not this array.
 // This array is kept only for the Black Crusade champion display which needs all 4 god marks.
@@ -156,6 +157,7 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
   const store: ArmyStore = useArmyStore();
   const { data, alliedData, alliedFaction, supplementData, traitPool, alliedTraitPool, removeUnit, duplicateUnit, updateUnit, updateModelSize, setOptionQty, setUnitCustomName, setPlatoonLink, army, legacy, legacy2, archetype, addArmoryItem, removeArmoryItem } = store;
   const [armoryOpen, setArmoryOpen] = useState(false);
+  const [armoryRemixOpen, setArmoryRemixOpen] = useState(false);
   const [vetOpen, setVetOpen] = useState(false);
   const [vehOpen, setVehOpen] = useState(false);
   const [traitsOpen, setTraitsOpen] = useState(false);
@@ -1222,6 +1224,7 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
               <div className="px-2 pb-2 text-[11px] text-zinc-400 flex items-center gap-2 flex-wrap">
                 <span>{t('theWord')} {nm(builtInChampion.name)} {t('armoryAccessSuffix')}</span>
                 <ArmoryButton onClick={() => setArmoryOpen(true)} num={armoryCount} />
+                <ArmoryButtonRemix onClick={() => setArmoryRemixOpen(true)} num={armoryCount} />
               </div>
             </details>
           )}
@@ -1573,6 +1576,7 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
                           ) : (
                             <span className="text-zinc-600 italic">{t('selectToEnableArmory')}</span>
                           )}
+                            {active && (<ArmoryButtonRemix onClick={() => setArmoryRemixOpen(true)} num={armoryCount} />)}
                         </div>
                       )}
                     </div>
@@ -2065,6 +2069,7 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
           {/* Action buttons */}
           <div className="flex flex-wrap gap-1.5 pt-2 border-t-2 border-zinc-800/80 mt-1">
             {showArmory && (<ArmoryButton onClick={() => {setArmoryOpen(true)}} num={armoryCount} />)}
+            {showArmory && (<ArmoryButtonRemix onClick={() => {setArmoryRemixOpen(true)}} num={armoryCount} />)}
             {specialAmmunition && !showArmory && (() => {
               const ammoPts = (u.is_character ? (specialAmmunition.p_char ?? specialAmmunition.p_unit) : specialAmmunition.p_unit) ?? 0;
               // "Each model may receive the 'Special ammunition' equipment" — this toggle covers
@@ -2648,6 +2653,8 @@ export function UnitCard({ item, collapseSignal, collapseAll }: Props) {
       {vehOpen && <ArmoryModal item={item} unit={u} effectiveSlot={effectiveSlot} filterCategory="vehicle" onClose={() => setVehOpen(false)} />}
       {traitsOpen && <TraitsModal item={item} unit={u} markUsesSlot={markUsesVetSlot} onClose={() => setTraitsOpen(false)} />}
       {psyOpen && <PsychicModal item={item} unit={effectivePsyker && !u.is_psyker ? { ...u, is_psyker: true } : u} onClose={() => setPsyOpen(false)} />}
+
+      {armoryRemixOpen && <ArmoryModalRemix item={item} unit={u} effectiveHasVetAbilities={effectiveHasVetAbilities} effectiveSlot={effectiveSlot} onClose={() => setArmoryRemixOpen(false)} />}
     </div>
   );
 }
