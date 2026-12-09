@@ -15,6 +15,21 @@ export function ArmoryButton({onClick, num}: {onClick: () => void; num: number})
             </button>
     );
 }
+export function ArmoryButtonRemix({onClick, num}: {onClick: () => void; num: number}) {
+    const t = useT();
+    return (
+            <button className={`inline-flex items-center gap-1.5 font-cinzel text-[10px] uppercase tracking-widest px-2.5 py-1.5 border transition-colors
+                ${(num > 0) ? 
+                    'border-amber-700 bg-amber-900/20 text-amber-300 hover:bg-amber-900/40' : 
+                    'border-zinc-700 bg-zinc-900 text-amber-500/80 hover:border-amber-700 hover:text-amber-400'
+                }`}
+                onClick={onClick}>
+                <span className="text-[11px] opacity-70">⚔</span>
+                {t('armory')} Remix
+                {(num > 0) && (<span className="text-[9px] bg-amber-800/60 text-amber-200 px-1 py-px rounded-sm">{num}</span>)}
+            </button>
+    );
+}
 
 export function VehicleEquipmentButton({onClick, num}: {onClick: () => void; num: number}) {
     const t = useT();

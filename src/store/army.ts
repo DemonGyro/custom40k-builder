@@ -1021,6 +1021,7 @@ export const useArmyStore = create<ArmyStore>()(
           && Object.keys(armories).every(k => k in cur);
         if (!armories && !cur) return {};
         if (sameKeys) return {};
+        console.log(armories);
         return { data: { ...s.data, borrowable_armories: armories ?? undefined } };
       }),
 
